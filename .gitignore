@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.env
+backups/
+frontend/node_modules/
+frontend/dist/
+.venv/
+*.db
+*.db-shm
+*.db-wal

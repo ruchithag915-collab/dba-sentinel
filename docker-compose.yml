@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dbadmin
+      POSTGRES_USER: dbadmin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dbadmin -d dbadmin"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://dbadmin:${POSTGRES_PASSWORD:-local-dev-password}@db:5432/dbadmin
+      SECRET_KEY: ${SECRET_KEY:-change-this-development-secret-before-deploying}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123!}
+      CORS_ORIGINS: http://localhost:5173
+      BACKUP_DIR: /app/backups
+      MONITORING_INTERVAL_SECONDS: 60
+    ports: ["8000:8000"]
+    volumes: ["./backups:/app/backups"]
+    depends_on:
+      db:
+        condition: service_healthy
+  frontend:
+    image: node:22-alpine
+    working_dir: /ui
+    volumes: ["./frontend:/ui"]
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    ports: ["5173:5173"]
+    environment:
+      VITE_API_URL: http://localhost:8000/api
+    depends_on: [api]
+volumes:
+  postgres_data:
